@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نموذج مساءلة - ثانوية الأمير عبد المجيد بن عبد العزيز</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tajawal & Cairo for authentic Saudi Ministry look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #f0f4f3;
+            color: #1f2937;
+        }
+
+        /* A4 Paper Container for Screen & Print */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 20px auto;
+            background: white;
+            padding: 12mm 14mm;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+            border-radius: 4px;
+        }
+
+        /* Custom Input Styles to blend seamlessly like a printed form */
+        .form-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed #9ca3af;
+            outline: none;
+            width: 100%;
+            font-family: inherit;
+            font-weight: 600;
+            color: #0f172a;
+            padding: 2px 4px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            background-color: #f0fdfa;
+            border-bottom: 1px solid #0d9488;
+        }
+
+        .table-input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            text-align: center;
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 4px;
+        }
+
+        .table-input:focus {
+            background-color: #f0fdfa;
+        }
+
+        /* Custom borders for the official table */
+        .official-table th, .official-table td {
+            border: 1.5px solid #374151;
+        }
+
+        .header-teal {
+            color: #008074;
+        }
+        .bg-header-teal {
+            background-color: #008074;
+        }
+        .border-header-teal {
+            border-color: #008074;
+        }
+
+        /* Custom Checkbox */
+        .custom-checkbox {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #008074;
+            border-radius: 3px;
+            display: inline-grid;
+            place-content: center;
+            cursor: pointer;
+            background: white;
+        }
+
+        .custom-checkbox::before {
+            content: "";
+            width: 10px;
+            height: 10px;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #008074;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        .custom-checkbox:checked::before {
+            transform: scale(1);
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .a4-page {
+                margin: 0;
+                padding: 10mm 12mm;
+                box-shadow: none;
+                border-radius: 0;
+                width: 100%;
+                min-height: auto;
+            }
+            .form-input {
+                border-bottom: 1px solid #d1d5db;
+            }
+            .table-input:focus, .form-input:focus {
+                background: transparent;
+            }
+            /* Hide placeholders during print */
+            ::placeholder {
+                color: transparent !important;
+            }
+            input::-webkit-outer-spin-button,
+            input::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 820px) {
+            .a4-page {
+                width: 98%;
+                min-height: auto;
+                padding: 12px;
+                margin: 10px auto;
+            }
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Top Floating Action Bar (No Print) -->
+    <div class="no-print sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-4 py-3 mb-4">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-teal-700 flex items-center justify-center text-white font-bold text-sm">م</div>
+                <div>
+                    <h1 class="text-sm font-bold text-gray-800">نظام مساءلة حضوري التفاعلي</h1>
+                    <p class="text-xs text-gray-500">ثانوية الأمير عبد المجيد بن عبد العزيز</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="addRow()" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                    <span>+</span> إضافة سطر للجدول
+                </button>
+                <button onclick="resetForm()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-bold transition cursor-pointer">
+                    مسح الحقول
+                </button>
+                <button onclick="window.print()" class="px-4 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    طباعة النموذج (A4)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main A4 Printable Document -->
+    <div class="a4-page" id="document-content">
+        
+        <!-- Header Section (Exact Visual Match) -->
+        <header class="flex items-center justify-between border-b-2 border-[#008074] pb-3 mb-4 gap-2">
+            <!-- Right: Ministry Info -->
+            <div class="text-right text-[11px] sm:text-xs font-bold leading-relaxed text-gray-900 w-[32%]">
+                <p>المملكة العربية السعودية</p>
+                <p>وزارة التعليم (٢٨٠)</p>
+                <p>الإدارة العامة للتعليم بمنطقة الرياض</p>
+                <p class="text-[#008074] font-extrabold mt-0.5">ثانوية الأمير عبد المجيد بن عبد العزيز</p>
+            </div>
+
+            <!-- Center: Exact Vision 2030 & Ministry of Education Wave Logo SVG -->
+            <div class="flex flex-col items-center justify-center w-[36%] text-center">
+                <!-- MOE Dots Wave Graphic -->
+                <svg class="w-40 h-9 mb-0.5" viewBox="0 0 220 55" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Top Row Dots -->
+                    <circle cx="85" cy="10" r="6" fill="#189B90"/>
+                    <circle cx="102" cy="12" r="5.5" fill="#189B90"/>
+                    <circle cx="118" cy="16" r="5" fill="#0E8C81"/>
+                    <circle cx="133" cy="21" r="4.5" fill="#0A7F75"/>
+                    <circle cx="147" cy="27" r="4" fill="#087268"/>
+                    <circle cx="161" cy="31" r="3.5" fill="#087268"/>
+                    <circle cx="176" cy="29" r="3.5" fill="#087268"/>
+                    <circle cx="192" cy="22" r="4" fill="#0A7F75"/>
+                    <circle cx="208" cy="16" r="4.5" fill="#189B90"/>
+                    <!-- Middle Row Dots -->
+                    <circle cx="82" cy="24" r="5" fill="#4DB6AC"/>
+                    <circle cx="99" cy="26" r="5" fill="#26A69A"/>
+                    <circle cx="115" cy="30" r="4.5" fill="#189B90"/>
+                    <circle cx="130" cy="35" r="4" fill="#0E8C81"/>
+                    <circle cx="145" cy="40" r="3.5" fill="#0A7F75"/>
+                    <circle cx="160" cy="44" r="3" fill="#087268"/>
+                    <circle cx="175" cy="41" r="3" fill="#087268"/>
+                    <circle cx="190" cy="35" r="3.5" fill="#0A7F75"/>
+                    <circle cx="206" cy="29" r="4" fill="#0E8C81"/>
+                    <!-- Bottom Row Dots -->
+                    <circle cx="84" cy="38" r="4" fill="#80CBC4"/>
+                    <circle cx="100" cy="40" r="3.8" fill="#4DB6AC"/>
+                    <circle cx="204" cy="42" r="3.5" fill="#189B90"/>
+                </svg>
+
+                <!-- VISION رؤية -->
+                <div class="flex items-center justify-center gap-3 leading-none -mt-1">
+                    <span class="text-sm sm:text-base font-light tracking-widest text-gray-500">VISION</span>
+                    <span class="text-base sm:text-lg font-bold text-gray-500">رؤية</span>
+                </div>
+
+                <!-- 2030 with Star/Emblem -->
+                <div class="flex items-center justify-center gap-1 my-0.5">
+                    <span class="text-3xl sm:text-4xl font-bold text-gray-400 leading-none">2</span>
+                    <svg class="w-10 h-10" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Stylized Vision 2030 Mosaic Ring -->
+                        <g transform="translate(50,50)">
+                            <circle cx="0" cy="-32" r="3" fill="#1E88E5"/>
+                            <circle cx="12" cy="-29" r="2.8" fill="#43A047"/>
+                            <circle cx="22" cy="-22" r="3" fill="#00897B"/>
+                            <circle cx="29" cy="-12" r="2.8" fill="#FDD835"/>
+                            <circle cx="32" cy="0" r="3" fill="#00ACC1"/>
+                            <circle cx="29" cy="12" r="2.8" fill="#7CB342"/>
+                            <circle cx="22" cy="22" r="3" fill="#1E88E5"/>
+                            <circle cx="12" cy="29" r="2.8" fill="#00897B"/>
+                            <circle cx="0" cy="32" r="3" fill="#43A047"/>
+                            <circle cx="-12" cy="29" r="2.8" fill="#FDD835"/>
+                            <circle cx="-22" cy="22" r="3" fill="#00ACC1"/>
+                            <circle cx="-29" cy="12" r="2.8" fill="#1E88E5"/>
+                            <circle cx="-32" cy="0" r="3" fill="#7CB342"/>
+                            <circle cx="-29" cy="-12" r="2.8" fill="#00897B"/>
+                            <circle cx="-22" cy="-22" r="3" fill="#43A047"/>
+                            <circle cx="-12" cy="-29" r="2.8" fill="#FDD835"/>
+                            <!-- Inner Mosaic Dots -->
+                            <circle cx="0" cy="-21" r="2.5" fill="#008074"/>
+                            <circle cx="15" cy="-15" r="2.5" fill="#26A69A"/>
+                            <circle cx="21" cy="0" r="2.5" fill="#43A047"/>
+                            <circle cx="15" cy="15" r="2.5" fill="#1E88E5"/>
+                            <circle cx="0" cy="21" r="2.5" fill="#008074"/>
+                            <circle cx="-15" cy="15" r="2.5" fill="#26A69A"/>
+                            <circle cx="-21" cy="0" r="2.5" fill="#43A047"/>
+                            <circle cx="-15" cy="-15" r="2.5" fill="#1E88E5"/>
+                            <!-- Center Palm & Swords Silhouette -->
+                            <path d="M0 -13 L0 4 M-7 -10 Q0 -13 7 -10 M-8 -6 Q0 -10 8 -6 M-11 7 L11 2 M-11 2 L11 7" stroke="#4B5563" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                    <span class="text-3xl sm:text-4xl font-bold text-gray-400 leading-none">30</span>
+                </div>
+
+                <!-- Ministry Text -->
+                <div class="text-sm sm:text-base font-extrabold text-[#00897B] leading-tight">وزارة التـعـلـيـم</div>
+                <div class="text-[9px] text-[#9E9D24] font-semibold tracking-wide">Ministry of Education</div>
+            </div>
+
+            <!-- Left: Exact Slogan & 3 Pillars SVG Graphics -->
+            <div class="w-[32%] flex flex-col items-center justify-center">
+                <p class="text-[11px] sm:text-xs font-extrabold text-[#00796B] mb-2">التعليم المتقدم يبني</p>
+                <div class="flex items-end justify-center gap-3 text-[9px] font-bold text-[#00796B]">
+                    <!-- Vibrant Society -->
+                    <div class="flex flex-col items-center">
+                        <svg class="w-8 h-8 mb-0.5" viewBox="0 0 64 64" fill="none">
+                            <path d="M12 30 C12 18 20 12 20 12 C20 12 28 18 28 30 L28 46 L12 46 Z" fill="#00796B"/>
+                            <path d="M36 30 C36 18 44 12 44 12 C44 12 52 18 52 30 L52 46 L36 46 Z" fill="#00796B"/>
+                            <circle cx="32" cy="34" r="6" fill="#A1887F"/>
+                            <path d="M22 52 C22 44 42 44 42 52 Z" fill="#A1887F"/>
+                            <path d="M8 46 Q32 60 56 46" stroke="#00796B" stroke-width="4" fill="none"/>
+                        </svg>
+                        <span>مجتمعاً حيوياً</span>
+                    </div>
+                    <!-- Thriving Economy -->
+                    <div class="flex flex-col items-center">
+                        <svg class="w-8 h-8 mb-0.5" viewBox="0 0 64 64" fill="none">
+                            <rect x="14" y="34" width="9" height="16" fill="#00796B"/>
+                            <rect x="27" y="26" width="9" height="24" fill="#00796B"/>
+                            <rect x="40" y="18" width="9" height="32" fill="#00796B"/>
+                            <path d="M10 48 Q32 62 54 48" stroke="#00796B" stroke-width="3.5" fill="none"/>
+                            <path d="M14 28 L46 10 M46 10 L36 10 M46 10 L44 20" stroke="#A1887F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>اقتصاداً مزدهراً</span>
+                    </div>
+                    <!-- Ambitious Nation -->
+                    <div class="flex flex-col items-center">
+                        <svg class="w-8 h-8 mb-0.5" viewBox="0 0 64 64" fill="none">
+                            <path d="M32 10 L32 38" stroke="#00796B" stroke-width="3"/>
+                            <path d="M32 16 Q20 12 16 20 M32 16 Q44 12 48 20 M32 20 Q18 20 14 28 M32 20 Q46 20 50 28 M32 12 Q24 6 20 12 M32 12 Q40 6 44 12" stroke="#00796B" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M16 48 Q32 36 48 48" stroke="#A1887F" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                            <path d="M48 48 Q32 36 16 48" stroke="#A1887F" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                            <path d="M18 40 L46 52 M46 40 L18 52" stroke="#A1887F" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <span>وطناً طموحاً</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Document Title -->
+        <div class="text-center my-3">
+            <h2 class="inline-block text-xl sm:text-2xl font-extrabold text-gray-900 border-b-2 border-[#008074] px-8 pb-1 tracking-wide">
+                مساءلة
+            </h2>
+        </div>
+
+        <!-- Employee / School Info Table (Exact match to PDF) -->
+        <table class="w-full official-table border-collapse mb-4 text-xs sm:text-sm">
+            <tbody>
+                <tr>
+                    <td class="bg-gray-100 font-bold text-center w-28 py-1.5">المدرسة</td>
+                    <td class="px-2 font-bold text-gray-800" colspan="4">
+                        <input type="text" class="table-input text-right font-bold" value="ثانوية الأمير عبد المجيد بن عبد العزيز">
+                    </td>
+                </tr>
+                <tr>
+                    <td class="bg-gray-100 font-bold text-center py-1.5">السجل المدني</td>
+                    <td class="px-2" colspan="4">
+                        <input type="text" class="table-input text-right font-bold" placeholder="10XXXXXXXX" maxlength="10">
+                    </td>
+                </tr>
+                <tr class="bg-gray-100 font-bold text-center">
+                    <td class="py-1.5 w-[26%]">الاسم</td>
+                    <td class="py-1.5 w-[18%]">التخصص</td>
+                    <td class="py-1.5 w-[20%]">المستوى / المرتبة</td>
+                    <td class="py-1.5 w-[18%]">رقم الوظيفة</td>
+                    <td class="py-1.5 w-[18%]">العمل الحالي</td>
+                </tr>
+                <tr>
+                    <td class="px-1 py-1.5">
+                        <input type="text" id="teacherName" class="table-input text-center font-bold" placeholder="" oninput="syncTeacherName(this.value)">
+                    </td>
+                    <td class="px-1 py-1.5">
+                        <input type="text" class="table-input text-center" placeholder="">
+                    </td>
+                    <td class="px-1 py-1.5">
+                        <input type="text" class="table-input text-center" placeholder="">
+                    </td>
+                    <td class="px-1 py-1.5">
+                        <input type="text" class="table-input text-center" placeholder="">
+                    </td>
+                    <td class="px-1 py-1.5">
+                        <input type="text" class="table-input text-center font-bold" value="معلم">
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Opening Greeting (Exact match to PDF) -->
+        <div class="text-xs sm:text-sm leading-relaxed mb-3 font-semibold text-gray-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-1 flex-1">
+                    <span>المكرم المعلم /</span>
+                    <input type="text" id="teacherNameGreeting" class="form-input max-w-[260px]" placeholder="اسم المعلم">
+                    <span>- وفقه الله -</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <span>التاريخ :</span>
+                    <input type="text" id="headerDate" class="form-input w-28 text-center" value="٢٠٢٦ /    /    ">
+                </div>
+            </div>
+            <p class="mt-1">السلام عليكم ورحمة الله وبركاته</p>
+            <p class="mt-0.5">وبعد :</p>
+            <p class="mt-1">لوحظ تأخركم من بداية العمل ، أو انصرافكم قبل نهايته ، أو الانصراف التلقائي ، حسب الجدول التالي :</p>
+        </div>
+
+        <!-- Attendance Violations Table (Exact column order from PDF) -->
+        <table class="w-full official-table border-collapse mb-3 text-xs sm:text-sm" id="violationsTable">
+            <thead>
+                <tr class="bg-teal-700 text-white text-center font-bold">
+                    <th class="py-1.5 px-2 w-24">اليوم</th>
+                    <th class="py-1.5 px-2 w-32">التاريخ</th>
+                    <th class="py-1.5 px-2 w-28">تأخر صباحي</th>
+                    <th class="py-1.5 px-2 w-28">انصراف مبكر</th>
+                    <th class="py-1.5 px-2 w-36 bg-teal-800">إجمالي الدقائق الكلي</th>
+                    <th class="py-1.5 px-1 w-8 no-print">حذف</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Default Rows -->
+                <tr>
+                    <td><input type="text" class="table-input" placeholder=""></td>
+                    <td><input type="text" class="table-input" placeholder="٢٠٢٦ /  /  "></td>
+                    <td><input type="number" min="0" class="table-input late-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td><input type="number" min="0" class="table-input early-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td id="grandTotalCell" rowspan="3" class="text-center align-middle bg-teal-50/60 font-extrabold text-teal-900">
+                        <div class="text-xs text-gray-600 mb-1">إجمالي الدقائق الكلي :</div>
+                        <span id="grandTotal" class="text-2xl font-extrabold text-teal-800">0</span>
+                    </td>
+                    <td class="text-center no-print">
+                        <button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer" title="حذف السطر">×</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td><input type="text" class="table-input" placeholder=""></td>
+                    <td><input type="text" class="table-input" placeholder="٢٠٢٦ /  /  "></td>
+                    <td><input type="number" min="0" class="table-input late-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td><input type="number" min="0" class="table-input early-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td class="text-center no-print">
+                        <button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer" title="حذف السطر">×</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td><input type="text" class="table-input" placeholder=""></td>
+                    <td><input type="text" class="table-input" placeholder="٢٠٢٦ /  /  "></td>
+                    <td><input type="number" min="0" class="table-input late-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td><input type="number" min="0" class="table-input early-min" placeholder="" oninput="calculateTotals()"></td>
+                    <td class="text-center no-print">
+                        <button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer" title="حذف السطر">×</button>
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="bg-gray-100 font-bold text-center">
+                    <td colspan="2" class="py-1.5 text-center px-3">مجموع الدقائق -</td>
+                    <td class="py-1.5 text-teal-800" id="totalLate">0</td>
+                    <td class="py-1.5 text-teal-800" id="totalEarly">0</td>
+                    <td class="py-1.5 bg-gray-100"></td>
+                    <td class="no-print"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- Request Explanation -->
+        <p class="text-xs sm:text-sm font-semibold text-gray-800 mb-3">
+            عليه نأمل توضيح أسباب ذلك مع إرفاق ما يؤيد عذركم، ولكم تحياتي ...
+        </p>
+
+        <!-- Principal Signature 1 -->
+        <div class="flex flex-wrap items-end justify-between text-xs sm:text-sm font-bold text-gray-800 pb-4 border-b-2 border-dashed border-gray-400 mb-4 gap-4">
+            <div>
+                <p>مدير المدرسة : <span class="header-teal">د. عبد الله بن ظافر الشهري</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span>التوقيع :</span>
+                <div class="w-40 border-b border-gray-500 h-5"></div>
+            </div>
+        </div>
+
+        <!-- Teacher Response Section -->
+        <div class="mb-4">
+            <div class="flex flex-wrap items-center justify-between text-xs sm:text-sm font-bold text-gray-800 mb-1.5">
+                <p>المكرم / مدير المدرسة <span class="header-teal">د. عبد الله بن ظافر الشهري</span> &nbsp;&nbsp; - وفقه الله -</p>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-gray-800 mb-2">
+                السلام عليكم ورحمة الله وبركاته ، أفيدكم أن أسباب ذلك ما يلي :
+            </p>
+            
+            <!-- Lined Textarea for Teacher Excuse -->
+            <div class="border border-gray-400 rounded p-2 bg-gray-50/40 mb-3">
+                <textarea rows="4" class="w-full bg-transparent outline-none resize-none text-xs sm:text-sm leading-7 text-gray-900 font-semibold" placeholder="اكتب هنا مبررات التأخر أو الانصراف المبكر بالتفصيل..." style="background-image: repeating-linear-gradient(transparent, transparent 27px, #d1d5db 28px);"></textarea>
+            </div>
+
+            <!-- Teacher Signature Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm font-bold text-gray-800 pt-1">
+                <div class="flex items-center gap-2">
+                    <span>الاسم:</span>
+                    <input type="text" id="teacherNameSign" class="form-input" placeholder="اسم المعلم">
+                </div>
+                <div class="flex items-center gap-2">
+                    <span>التوقيع:</span>
+                    <div class="flex-1 border-b border-gray-500 h-5"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span>التاريخ:</span>
+                    <input type="text" class="form-input text-center" value="٢٠٢٦ /    /    ">
+                </div>
+            </div>
+        </div>
+
+        <!-- Principal Decision Section -->
+        <div class="border-t-2 border-teal-700 pt-3 mt-4 bg-teal-50/30 p-3 rounded">
+            <h3 class="text-xs sm:text-sm font-extrabold header-teal mb-3">رأي مدير المدرسة :</h3>
+            
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-10 mb-4 text-xs sm:text-sm font-bold text-gray-800">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="excuseAccepted" class="custom-checkbox" onchange="toggleDecision('accepted')">
+                    <span>عذره مقبول</span>
+                </label>
+
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="excuseRejected" class="custom-checkbox" onchange="toggleDecision('rejected')">
+                    <span>عذره غير مقبول ، ويُحسم عليه</span>
+                </label>
+            </div>
+
+            <!-- Final Principal Signature -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm font-bold text-gray-800 pt-2">
+                <div>
+                    <p>مدير المدرسة: <span class="header-teal">د. عبد الله بن ظافر الشهري</span></p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span>التوقيع:</span>
+                    <div class="flex-1 border-b border-gray-500 h-5"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span>التاريخ:</span>
+                    <input type="text" class="form-input text-center" value="٢٠٢٦ /    /    ">
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <footer class="mt-6 pt-3 border-t border-gray-300 flex flex-wrap items-center justify-between text-[11px] font-bold text-gray-600 gap-2">
+            <p class="text-red-700">ملاحظة: ترفق بطاقة المساءلة مع أصل قرار الحسم في حالة عدم قبول العذر.</p>
+            <p class="header-teal">ثانوية الأمير عبد المجيد بن عبد العزيز</p>
+        </footer>
+
+    </div>
+
+    <!-- Notification Toast (No alert()) -->
+    <div id="toast" class="no-print fixed bottom-5 left-5 bg-gray-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        تم التحديث بنجاح
+    </div>
+
+    <script>
+        /**
+         * Syncs the teacher's name across all fields in the form
+         */
+        function syncTeacherName(val) {
+            document.getElementById('teacherNameGreeting').value = val;
+            document.getElementById('teacherNameSign').value = val;
+        }
+
+        /**
+         * Calculates total late minutes, early departure minutes, and grand total
+         */
+        function calculateTotals() {
+            let totalLate = 0;
+            let totalEarly = 0;
+
+            document.querySelectorAll('.late-min').forEach(input => {
+                const val = parseInt(input.value, 10);
+                if (!isNaN(val) && val > 0) totalLate += val;
+            });
+
+            document.querySelectorAll('.early-min').forEach(input => {
+                const val = parseInt(input.value, 10);
+                if (!isNaN(val) && val > 0) totalEarly += val;
+            });
+
+            document.getElementById('totalLate').textContent = totalLate;
+            document.getElementById('totalEarly').textContent = totalEarly;
+            document.getElementById('grandTotal').textContent = totalLate + totalEarly;
+        }
+
+        /**
+         * Adds a new editable row to the violations table
+         */
+        function addRow() {
+            const tbody = document.getElementById('tableBody');
+            const totalCell = document.getElementById('grandTotalCell');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" class="table-input" placeholder=""></td>
+                <td><input type="text" class="table-input" placeholder="٢٠٢٦ /  /  "></td>
+                <td><input type="number" min="0" class="table-input late-min" placeholder="" oninput="calculateTotals()"></td>
+                <td><input type="number" min="0" class="table-input early-min" placeholder="" oninput="calculateTotals()"></td>
+                <td class="text-center no-print">
+                    <button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer" title="حذف السطر">×</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            if (totalCell) {
+                totalCell.rowSpan = tbody.rows.length;
+            }
+            showToast('تمت إضافة سطر جديد للجدول');
+        }
+
+        /**
+         * Removes a row from the violations table
+         */
+        function removeRow(btn) {
+            const tbody = document.getElementById('tableBody');
+            const totalCell = document.getElementById('grandTotalCell');
+            if (tbody.rows.length > 1) {
+                const row = btn.closest('tr');
+                if (row.contains(totalCell)) {
+                    const nextRow = row.nextElementSibling;
+                    if (nextRow) {
+                        nextRow.insertBefore(totalCell, nextRow.lastElementChild);
+                    }
+                }
+                row.remove();
+                if (totalCell) {
+                    totalCell.rowSpan = tbody.rows.length;
+                }
+                calculateTotals();
+            } else {
+                showToast('يجب أن يحتوي الجدول على سطر واحد على الأقل');
+            }
+        }
+
+        /**
+         * Ensures only one principal decision checkbox is selected at a time
+         */
+        function toggleDecision(type) {
+            const accepted = document.getElementById('excuseAccepted');
+            const rejected = document.getElementById('excuseRejected');
+            if (type === 'accepted' && accepted.checked) {
+                rejected.checked = false;
+            } else if (type === 'rejected' && rejected.checked) {
+                accepted.checked = false;
+            }
+        }
+
+        /**
+         * Resets form inputs cleanly
+         */
+        function resetForm() {
+            document.querySelectorAll('input[type="text"], input[type="number"], textarea').forEach(el => {
+                if (el.value !== 'ثانوية الأمير عبد المجيد بن عبد العزيز' && el.value !== 'معلم' && el.value !== '2026 /    /    ') {
+                    el.value = '';
+                }
+            });
+            document.getElementById('excuseAccepted').checked = false;
+            document.getElementById('excuseRejected').checked = false;
+            calculateTotals();
+            showToast('تم مسح جميع الحقول بنجاح');
+        }
+
+        /**
+         * Shows a subtle toast notification
+         */
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Auto-populate today's date in Gregorian format upon load
+        window.onload = function() {
+            const today = new Date();
+            const formatted = `${today.getFullYear()} / ${String(today.getMonth() + 1).padStart(2, '0')} / ${String(today.getDate()).padStart(2, '0')}`;
+            document.getElementById('headerDate').value = formatted;
+        };
+    </script>
+</body>
+</html>
