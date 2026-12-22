@@ -770,5 +770,94 @@
             setTimeout(requestAccountabilityTeachers, 900);
         };
     </script>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'OMAR1_PENDING_PAYLOAD_V1';
+  function applyPayload(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    try {
+      if (typeof window.receiveOmar1Payload === 'function') {
+        window.receiveOmar1Payload(payload);
+        return true;
+      }
+      if (typeof window.populateForm === 'function') {
+        window.populateForm(payload);
+        return true;
+      }
+      const setVal = (selectors, val) => {
+        if (val === undefined || val === null) return;
+        for (const sel of selectors) {
+          const el = document.querySelector(sel);
+          if (el) {
+            if ('value' in el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+              el.value = String(val);
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+              el.textContent = String(val);
+            }
+          }
+        }
+      };
+      const t = payload.teacher || payload;
+      setVal(['#teacherName', '[name="teacherName"]', '[data-field="teacherName"]'], t.name || t.teacherName);
+      setVal(['#nationalId', '#idNumber', '[name="nationalId"]', '[data-field="nationalId"]'], t.nationalId || t.id || t.idNumber);
+      setVal(['#jobTitle', '[name="jobTitle"]'], t.jobTitle || t.role);
+      setVal(['#schoolName', '[name="schoolName"]'], payload.schoolName || t.schoolName);
+      const rows = Array.isArray(payload.violations) ? payload.violations : (Array.isArray(payload.records) ? payload.records : []);
+      const tbody = document.querySelector('#violationsBody, #recordsBody, table tbody');
+      if (tbody && rows.length) {
+        tbody.innerHTML = rows.map((r, i) => {
+          const date = r.date || r.day || '';
+          const type = r.type || r.violationType || r.status || '';
+          const mins = r.minutes ?? r.lateMinutes ?? r.earlyMinutes ?? r.mins ?? 0;
+          const time = r.time || r.checkIn || r.checkOut || '';
+          return `<tr><td>${i + 1}</td><td>${date}</td><td>${type}</td><td>${time}</td><td>${mins}</td></tr>`;
+        }).join('');
+        const total = rows.reduce((acc, r) => acc + (Number(r.minutes ?? r.lateMinutes ?? r.earlyMinutes ?? r.mins ?? 0) || 0), 0);
+        setVal(['#totalMinutes', '[data-field="totalMinutes"]'], total);
+      }
+      return true;
+    } catch (e) {
+      console.warn('Omar1 applyPayload error:', e);
+      return false;
+    }
+  }
+
+  window.addEventListener('message', function(event) {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'OMAR1_PAYLOAD' || data.type === 'HUDURI_TO_OMAR1' || data.action === 'fill_omar1') {
+      const payload = data.payload || data.data || data;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ts: Date.now(), payload })); } catch (_) {}
+      applyPayload(payload);
+      if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage({ type: 'OMAR1_ACK', ts: Date.now() }, '*');
+      }
+    }
+  });
+
+  function announceReady() {
+    const msg = { type: 'OMAR1_READY', ts: Date.now() };
+    try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch (_) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.payload) applyPayload(parsed.payload);
+      }
+    } catch (_) {}
+    announceReady();
+    setTimeout(announceReady, 300);
+    setTimeout(announceReady, 1000);
+  });
+})();
+</script>
+
 </body>
 </html>
