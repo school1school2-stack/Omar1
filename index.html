@@ -16,6 +16,12 @@
         @page {
             size: A4 portrait;
             margin: 10mm;
+            @bottom-center {
+                content: "صفحة " counter(page) " من " counter(pages);
+                font-family: 'Cairo', 'Tajawal', sans-serif;
+                font-size: 9pt;
+                color: #374151;
+            }
         }
 
         body {
@@ -151,7 +157,6 @@
             #postTableSections > * { break-inside: avoid; page-break-inside: avoid; }
             #repeatOfficialHeading { display: block !important; margin-bottom: 5mm; }
             #repeatOfficialHeading > header { margin-bottom: 2mm !important; }
-            #repeatOfficialHeading .repeat-document-title { text-align: center; margin: 2mm 0 3mm; }
             .official-table td, .official-table th { overflow-wrap: anywhere; }
             .form-input {
                 border-bottom: 1px solid #d1d5db;
@@ -807,7 +812,7 @@
             showToast(rows.length ? `تم تحميل ${rows.length} يوم مخالفة للمعلم` : 'لا توجد مخالفات لهذا المعلم');
         }
 
-        // عند انتقال الإفادة إلى صفحة ثانية، نكرر الكليشة الرسمية وعنوان «مساءلة» أعلى الصفحة.
+        // عند انتقال الإفادة إلى صفحة ثانية، نكرر الكليشة الرسمية فقط دون عنوان «مساءلة».
         function updateAccountabilityPrintLayout() {
             const rows = document.querySelectorAll('#tableBody tr').length;
             const postTable = document.getElementById('postTableSections');
@@ -820,13 +825,7 @@
             repeatHeading.innerHTML = '';
             if (needsSecondPage) {
                 const originalHeader = document.querySelector('#document-content header');
-                const originalTitle = originalHeader ? originalHeader.nextElementSibling : null;
                 if (originalHeader) repeatHeading.appendChild(originalHeader.cloneNode(true));
-                if (originalTitle) {
-                    const titleCopy = originalTitle.cloneNode(true);
-                    titleCopy.classList.add('repeat-document-title');
-                    repeatHeading.appendChild(titleCopy);
-                }
             }
         }
         window.addEventListener('beforeprint', updateAccountabilityPrintLayout);
