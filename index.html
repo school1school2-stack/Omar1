@@ -146,6 +146,9 @@
             }
             .official-table thead { display: table-header-group; }
             .official-table tr { break-inside: avoid; page-break-inside: avoid; }
+            .force-next-page { break-before: page !important; page-break-before: always !important; }
+            #postTableSections { break-inside: auto; page-break-inside: auto; }
+            #postTableSections > * { break-inside: avoid; page-break-inside: avoid; }
             .official-table td, .official-table th { overflow-wrap: anywhere; }
             .form-input {
                 border-bottom: 1px solid #d1d5db;
@@ -211,7 +214,7 @@
         <div class="rounded-xl border border-violet-200 bg-violet-50 p-3 shadow-sm">
             <label for="accountabilityTeacherSelect" class="block text-xs font-extrabold text-violet-950 mb-1">اختيار المعلم من سجلات حضوري</label>
             <div class="flex flex-wrap gap-2">
-              <select id="accountabilityTeacherSelect" class="min-w-0 flex-1 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" onchange="loadSelectedAccountabilityTeacher()" onfocus="requestAccountabilityTeachers()">
+              <select id="accountabilityTeacherSelect" class="min-w-0 flex-1 rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" onchange="loadSelectedAccountabilityTeacher()">
                   <option value="">بانتظار بيانات المعلمين من نظام حضوري...</option>
               </select>
               <button type="button" onclick="requestAccountabilityTeachers()" class="rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white">تحديث القائمة</button>
@@ -492,6 +495,7 @@
                 </tfoot>
             </table>
 
+            <div id="postTableSections">
             <!-- Request Explanation -->
             <p class="text-xs font-semibold text-gray-800 mb-2">
                 عليه نأمل توضيح أسباب ذلك مع إرفاق ما يؤيد عذركم، ولكم تحياتي ...
@@ -570,9 +574,10 @@
                     </div>
                 </div>
             </div>
+            </div><!-- /postTableSections -->
         </div>
 
-        <!-- Footer Note (Pinned nicely at the bottom of the single A4 page) -->
+        <!-- Footer Note -->
         <footer class="mt-2 pt-2 border-t border-gray-300 flex items-center justify-between text-[10.5px] font-bold text-gray-600">
             <p class="text-red-700">ملاحظة: ترفق بطاقة المساءلة مع أصل قرار الحسم في حالة عدم قبول العذر.</p>
             <p class="header-teal">ثانوية الأمير عبد المجيد بن عبد العزيز</p>
@@ -721,12 +726,18 @@
             if (event.origin !== PARENT_ORIGIN) return;
             const data = event.data || {};
             if (data.type !== 'HUDURI_ACCOUNTABILITY_DATA' || !Array.isArray(data.teachers)) return;
-            accountabilityTeachers = data.teachers;
             const select = document.getElementById('accountabilityTeacherSelect');
             const status = document.getElementById('accountabilityDataStatus');
+            const previous = accountabilityTeachers[Number(select.value)];
+            const previousId = previous && String(previous.id || '');
+            accountabilityTeachers = data.teachers;
             select.innerHTML = '<option value="">— اختر المعلم —</option>' +
                 accountabilityTeachers.map((t, i) => `<option value="${i}">${escapeAccountabilityText(t.name)}${t.id ? ' — ' + escapeAccountabilityText(t.id) : ''}</option>`).join('');
-            status.textContent = `تم تحميل بيانات ${accountabilityTeachers.length} معلماً من سجلات حضوري. اختر معلماً لتعبئة المساءلة.`;
+            if (previousId) {
+                const nextIndex = accountabilityTeachers.findIndex(t => String(t.id || '') === previousId);
+                if (nextIndex >= 0) select.value = String(nextIndex);
+            }
+            status.textContent = `تم تحميل بيانات ${accountabilityTeachers.length} معلماً من سجلات حضوري. يمكنك تبديل المعلم مباشرة من القائمة.`;
         });
 
         function escapeAccountabilityText(value) {
@@ -735,8 +746,26 @@
 
         function loadSelectedAccountabilityTeacher() {
             const select = document.getElementById('accountabilityTeacherSelect');
-            const teacher = accountabilityTeachers[Number(select.value)];
-            if (!teacher) return;
+            const selectedValue = select.value;
+            const status = document.getElementById('accountabilityDataStatus');
+            // اختيار الخيار الفارغ يمسح بيانات المعلم السابق فوراً، ولا يعيد اختيار أول معلم بالخطأ.
+            if (selectedValue === '') {
+                document.getElementById('teacherName').value = '';
+                syncTeacherName('');
+                document.getElementById('teacherCivilId').value = '';
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = '';
+                addRow();
+                calculateTotals();
+                if (status) status.textContent = `تم تحميل ${accountabilityTeachers.length} معلماً. اختر معلماً من القائمة لتبديل البيانات دون إعادة تحميل الصفحة.`;
+                return;
+            }
+            const selectedIndex = Number(selectedValue);
+            const teacher = Number.isInteger(selectedIndex) ? accountabilityTeachers[selectedIndex] : null;
+            if (!teacher) {
+                showToast('تعذر العثور على بيانات المعلم المختار. اضغط تحديث القائمة.');
+                return;
+            }
             document.getElementById('teacherName').value = teacher.name || '';
             syncTeacherName(teacher.name || '');
             document.getElementById('teacherCivilId').value = teacher.id || '';
@@ -766,8 +795,21 @@
             if (firstRow && total && total.parentElement !== firstRow) firstRow.insertBefore(total, firstRow.children[4] || null);
             if (total) total.rowSpan = tbody.rows.length;
             calculateTotals();
+            if (status) status.textContent = `المعلم الحالي: ${teacher.name || 'غير محدد'} — يمكنك اختيار معلم آخر مباشرة من القائمة دون الخروج أو تحديث الصفحة.`;
             showToast(rows.length ? `تم تحميل ${rows.length} يوم مخالفة للمعلم` : 'لا توجد مخالفات لهذا المعلم');
         }
+
+        // إذا تجاوز جدول المخالفات سبعة أيام، يبدأ جزء الإفادة والتوقيعات في صفحة A4 جديدة
+        function updateAccountabilityPrintLayout() {
+            const rows = document.querySelectorAll('#tableBody tr').length;
+            const postTable = document.getElementById('postTableSections');
+            if (postTable) postTable.classList.toggle('force-next-page', rows > 7);
+        }
+        window.addEventListener('beforeprint', updateAccountabilityPrintLayout);
+        window.addEventListener('afterprint', () => {
+            const postTable = document.getElementById('postTableSections');
+            if (postTable) postTable.classList.remove('force-next-page');
+        });
 
         // Auto-populate today's date in Gregorian format upon load
         window.onload = function() {
