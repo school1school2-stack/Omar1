@@ -201,6 +201,17 @@
         </div>
     </div>
 
+    <!-- اختيار المعلم من بيانات نظام حضوري -->
+    <div class="no-print max-w-5xl mx-auto px-3 mb-3">
+        <div class="rounded-xl border border-violet-200 bg-violet-50 p-3 shadow-sm">
+            <label for="accountabilityTeacherSelect" class="block text-xs font-extrabold text-violet-950 mb-1">اختيار المعلم من سجلات حضوري</label>
+            <select id="accountabilityTeacherSelect" class="w-full rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" onchange="loadSelectedAccountabilityTeacher()">
+                <option value="">بانتظار بيانات المعلمين من نظام حضوري...</option>
+            </select>
+            <p id="accountabilityDataStatus" class="mt-1 text-[10px] text-violet-800">افتح النموذج من داخل نظام حضوري لتصل بيانات المعلمين تلقائياً.</p>
+        </div>
+    </div>
+
     <!-- Main A4 Printable Document -->
     <div class="a4-page" id="document-content">
         
@@ -342,7 +353,7 @@
                     <tr>
                         <td class="bg-gray-100 font-bold text-center py-0.5">السجل المدني</td>
                         <td class="px-1.5 py-0" colspan="4">
-                            <input type="text" class="table-input text-right font-bold py-0.5 text-[11px]" placeholder="10XXXXXXXX" maxlength="10">
+                            <input type="text" id="teacherCivilId" class="table-input text-right font-bold py-0.5 text-[11px]" placeholder="10XXXXXXXX" maxlength="10">
                         </td>
                     </tr>
                     <tr class="bg-gray-100 font-bold text-center">
@@ -686,11 +697,77 @@
             }, 2200);
         }
 
+        // استقبال بيانات المعلمين وسجلاتهم من صفحة نظام حضوري الأم
+        let accountabilityTeachers = [];
+        const PARENT_ORIGIN = 'https://school1school2-stack.github.io';
+
+        function requestAccountabilityTeachers() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'HUDURI_ACCOUNTABILITY_READY' }, PARENT_ORIGIN);
+                }
+            } catch (e) {}
+        }
+
+        window.addEventListener('message', function(event) {
+            if (event.origin !== PARENT_ORIGIN) return;
+            const data = event.data || {};
+            if (data.type !== 'HUDURI_ACCOUNTABILITY_DATA' || !Array.isArray(data.teachers)) return;
+            accountabilityTeachers = data.teachers;
+            const select = document.getElementById('accountabilityTeacherSelect');
+            const status = document.getElementById('accountabilityDataStatus');
+            select.innerHTML = '<option value="">— اختر المعلم —</option>' +
+                accountabilityTeachers.map((t, i) => `<option value="${i}">${escapeAccountabilityText(t.name)}${t.id ? ' — ' + escapeAccountabilityText(t.id) : ''}</option>`).join('');
+            status.textContent = `تم تحميل بيانات ${accountabilityTeachers.length} معلماً من سجلات حضوري. اختر معلماً لتعبئة المساءلة.`;
+        });
+
+        function escapeAccountabilityText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function loadSelectedAccountabilityTeacher() {
+            const select = document.getElementById('accountabilityTeacherSelect');
+            const teacher = accountabilityTeachers[Number(select.value)];
+            if (!teacher) return;
+            document.getElementById('teacherName').value = teacher.name || '';
+            syncTeacherName(teacher.name || '');
+            document.getElementById('teacherCivilId').value = teacher.id || '';
+
+            const rows = (teacher.history || []).filter(h =>
+                Number(h.lateMin) > 0 || Number(h.earlyMin) > 0
+            ).sort((a, b) => String(a.dayKey).localeCompare(String(b.dayKey)));
+
+            const tbody = document.getElementById('tableBody');
+            const totalCell = document.getElementById('grandTotalCell');
+            tbody.innerHTML = '';
+            const selectedRows = rows.length ? rows : [{ dayLabel: 'لا توجد مخالفات مسجلة', dayKey: '', lateMin: 0, earlyMin: 0 }];
+            selectedRows.forEach((h, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-0.5"><input type="text" class="table-input" value="${escapeAccountabilityText(h.dayLabel || '')}" readonly></td>
+                    <td class="py-0.5"><input type="text" class="table-input" value="${escapeAccountabilityText(h.dayKey || '')}" readonly></td>
+                    <td class="py-0.5"><input type="number" min="0" class="table-input late-min" value="${Number(h.lateMin) || 0}" oninput="calculateTotals()"></td>
+                    <td class="py-0.5"><input type="number" min="0" class="table-input early-min" value="${Number(h.earlyMin) || 0}" oninput="calculateTotals()"></td>
+                    ${index === 0 ? '<td id="grandTotalCell" rowspan="' + selectedRows.length + '" class="text-center align-middle bg-teal-50/60 font-extrabold text-teal-900"><div class="text-[11px] text-gray-600 mb-0.5">إجمالي الدقائق الكلي :</div><span id="grandTotal" class="text-2xl font-extrabold text-teal-800">0</span></td>' : ''}
+                    <td class="text-center no-print"><button onclick="removeRow(this)" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer" title="حذف السطر">×</button></td>`;
+                tbody.appendChild(tr);
+            });
+            // Keep the total cell attached to the first row and sized for all rows.
+            const firstRow = tbody.rows[0];
+            const total = document.getElementById('grandTotalCell');
+            if (firstRow && total && total.parentElement !== firstRow) firstRow.insertBefore(total, firstRow.children[4] || null);
+            if (total) total.rowSpan = tbody.rows.length;
+            calculateTotals();
+            showToast(rows.length ? `تم تحميل ${rows.length} يوم مخالفة للمعلم` : 'لا توجد مخالفات لهذا المعلم');
+        }
+
         // Auto-populate today's date in Gregorian format upon load
         window.onload = function() {
             const today = new Date();
             const formatted = `${today.getFullYear()} / ${String(today.getMonth() + 1).padStart(2, '0')} / ${String(today.getDate()).padStart(2, '0')}`;
             document.getElementById('headerDate').value = formatted;
+            requestAccountabilityTeachers();
+            setTimeout(requestAccountabilityTeachers, 900);
         };
     </script>
 </body>
