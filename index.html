@@ -149,6 +149,9 @@
             .force-next-page { break-before: page !important; page-break-before: always !important; }
             #postTableSections { break-inside: auto; page-break-inside: auto; }
             #postTableSections > * { break-inside: avoid; page-break-inside: avoid; }
+            #repeatOfficialHeading { display: block !important; margin-bottom: 5mm; }
+            #repeatOfficialHeading > header { margin-bottom: 2mm !important; }
+            #repeatOfficialHeading .repeat-document-title { text-align: center; margin: 2mm 0 3mm; }
             .official-table td, .official-table th { overflow-wrap: anywhere; }
             .form-input {
                 border-bottom: 1px solid #d1d5db;
@@ -166,6 +169,9 @@
                 margin: 0;
             }
         }
+
+        /* يظهر تكرار الكليشة في الطباعة فقط عند الحاجة */
+        .repeat-official-heading { display: none; }
 
         /* Mobile responsiveness */
         @media (max-width: 820px) {
@@ -496,6 +502,8 @@
             </table>
 
             <div id="postTableSections">
+            <!-- تكرار الكليشة الرسمية أعلى الصفحة الثانية عند امتداد النموذج -->
+            <div id="repeatOfficialHeading" class="repeat-official-heading" aria-hidden="true"></div>
             <!-- Request Explanation -->
             <p class="text-xs font-semibold text-gray-800 mb-2">
                 عليه نأمل توضيح أسباب ذلك مع إرفاق ما يؤيد عذركم، ولكم تحياتي ...
@@ -799,16 +807,34 @@
             showToast(rows.length ? `تم تحميل ${rows.length} يوم مخالفة للمعلم` : 'لا توجد مخالفات لهذا المعلم');
         }
 
-        // إذا تجاوز جدول المخالفات سبعة أيام، يبدأ جزء الإفادة والتوقيعات في صفحة A4 جديدة
+        // عند انتقال الإفادة إلى صفحة ثانية، نكرر الكليشة الرسمية وعنوان «مساءلة» أعلى الصفحة.
         function updateAccountabilityPrintLayout() {
             const rows = document.querySelectorAll('#tableBody tr').length;
             const postTable = document.getElementById('postTableSections');
-            if (postTable) postTable.classList.toggle('force-next-page', rows > 7);
+            const repeatHeading = document.getElementById('repeatOfficialHeading');
+            const needsSecondPage = rows > 7;
+
+            if (postTable) postTable.classList.toggle('force-next-page', needsSecondPage);
+            if (!repeatHeading) return;
+
+            repeatHeading.innerHTML = '';
+            if (needsSecondPage) {
+                const originalHeader = document.querySelector('#document-content header');
+                const originalTitle = originalHeader ? originalHeader.nextElementSibling : null;
+                if (originalHeader) repeatHeading.appendChild(originalHeader.cloneNode(true));
+                if (originalTitle) {
+                    const titleCopy = originalTitle.cloneNode(true);
+                    titleCopy.classList.add('repeat-document-title');
+                    repeatHeading.appendChild(titleCopy);
+                }
+            }
         }
         window.addEventListener('beforeprint', updateAccountabilityPrintLayout);
         window.addEventListener('afterprint', () => {
             const postTable = document.getElementById('postTableSections');
+            const repeatHeading = document.getElementById('repeatOfficialHeading');
             if (postTable) postTable.classList.remove('force-next-page');
+            if (repeatHeading) repeatHeading.innerHTML = '';
         });
 
         // Auto-populate today's date in Gregorian format upon load
