@@ -155,7 +155,7 @@
             .force-next-page { break-before: page !important; page-break-before: always !important; }
             #postTableSections { break-inside: auto; page-break-inside: auto; }
             #postTableSections > * { break-inside: avoid; page-break-inside: avoid; }
-            #repeatOfficialHeading { display: block !important; margin-bottom: 5mm; }
+            #repeatOfficialHeading:not(:empty) { display: block !important; margin-bottom: 5mm; }
             #repeatOfficialHeading > header { margin-bottom: 2mm !important; }
             .official-table td, .official-table th { overflow-wrap: anywhere; }
             .form-input {
@@ -190,6 +190,16 @@
                 overflow: visible;
             }
         }
+        .compact-eight #violationsTable tbody td { padding: 0 !important; }
+        .compact-eight #violationsTable tbody .table-input { padding: 0 2px !important; height: 19px; line-height: 17px; font-size: 11px; }
+        @media print {
+            #violationsTable tbody td { padding: 0 !important; }
+            #violationsTable tbody .table-input { height: 25px; line-height: 21px; padding: 1px 2px !important; }
+            .compact-eight #violationsTable tbody .table-input { height: 19px; line-height: 17px; padding: 0 2px !important; }
+            #postTableSections textarea { height: 96px !important; display: block; }
+            #postTableSections > div { margin-top: 5px !important; margin-bottom: 5px !important; }
+            #document-content footer { margin-top: 4px !important; padding-top: 4px !important; }
+        }
     </style>
 </head>
 <body class="pb-10">
@@ -206,6 +216,7 @@
             </div>
             
             <div class="flex flex-wrap items-center gap-2">
+                <label class="text-xs font-bold text-teal-900">تنسيق الطباعة <select id="printRowMode" onchange="updateAccountabilityPrintLayout()" class="border rounded-lg p-2 bg-white"><option value="6">6 صفوف — عادي</option><option value="8">8 صفوف — مضغوط</option></select></label>
                 <button onclick="addRow()" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
                     <span>+</span> إضافة سطر للجدول
                 </button>
@@ -767,8 +778,10 @@
                 syncTeacherName('');
                 document.getElementById('teacherCivilId').value = '';
                 const tbody = document.getElementById('tableBody');
+                const total = document.getElementById('grandTotalCell');
                 tbody.innerHTML = '';
                 addRow();
+                if (total) { tbody.rows[0].insertBefore(total, tbody.rows[0].lastElementChild); total.rowSpan = 1; }
                 calculateTotals();
                 if (status) status.textContent = `تم تحميل ${accountabilityTeachers.length} معلماً. اختر معلماً من القائمة لتبديل البيانات دون إعادة تحميل الصفحة.`;
                 return;
@@ -817,7 +830,9 @@
             const rows = document.querySelectorAll('#tableBody tr').length;
             const postTable = document.getElementById('postTableSections');
             const repeatHeading = document.getElementById('repeatOfficialHeading');
-            const needsSecondPage = rows > 7;
+            const limit = Number(document.getElementById('printRowMode').value) || 6;
+            document.getElementById('document-content').classList.toggle('compact-eight', limit === 8);
+            const needsSecondPage = rows > limit;
 
             if (postTable) postTable.classList.toggle('force-next-page', needsSecondPage);
             if (!repeatHeading) return;
